@@ -27,8 +27,8 @@ struct RunCommandIntent: AppIntent, ForegroundContinuableIntent {
         case .action(let action):
             // Nothing runs without your yes.
             try await requestConfirmation(
-                result: .result(dialog: IntentDialog(stringLiteral: action.confirmText)),
-                confirmationActionName: .go)
+                actionName: .go,
+                dialog: IntentDialog(stringLiteral: action.confirmText))
             let url = action.url
             throw needsToContinueInForegroundError(IntentDialog(stringLiteral: action.confirmText)) {
                 UIApplication.shared.open(url)

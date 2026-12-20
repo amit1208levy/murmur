@@ -24,25 +24,23 @@ enum LiveActivityController {
     /// shortcut that called Murmur can carry on (for example, to speak the answer).
     static func finish(_ activity: Activity<MurmurActivityAttributes>?, text: String, failed: Bool) {
         guard let activity else { return }
-        let hold = AppSettings.holdSeconds
+        let seconds = AppSettings.holdSeconds
         let state = State(phase: failed ? .failed : .answered, text: text)
         let snippet = String(text.prefix(140))
 
-        var taskID = UIBackgroundTaskIdentifier.invalid
-        taskID = UIApplication.shared.beginBackgroundTask(withName: "murmur.hold") {
-            UIApplication.shared.endBackgroundTask(taskID)
-        }
+        let hold = BackgroundHold()
+        hold.begin()
 
         Task {
             await activity.update(
-                ActivityContent(state: state, staleDate: Date().addingTimeInterval(hold + 30)),
+                ActivityContent(state: state, staleDate: Date().addingTimeInterval(seconds + 30)),
                 alertConfiguration: AlertConfiguration(
                     title: "Claude",
                     body: LocalizedStringResource(stringLiteral: snippet),
                     sound: .default))
-            try? await Task.sleep(for: .seconds(hold))
+            try? await Task.sleep(for: .seconds(seconds))
             await activity.end(nil, dismissalPolicy: .immediate)
-            UIApplication.shared.endBackgroundTask(taskID)
+            hold.end()
         }
     }
 
@@ -51,5 +49,23 @@ enum LiveActivityController {
         for activity in Activity<MurmurActivityAttributes>.activities {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
+    }
+}
+
+/// Asks iOS for a few seconds of background time while the answer is on show.
+@MainActor
+private final class BackgroundHold {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    func begin() {
+        id = UIApplication.shared.beginBackgroundTask(withName: "murmur.hold") { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
