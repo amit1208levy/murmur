@@ -60,7 +60,19 @@ jobs:
         run: |
           umask 077
           KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
-          printf '%s\n' "$ASC_PRIVATE_KEY" > "$KEY"
+          # Accept the key with or without its BEGIN/END lines: keep only the
+          # base64 body and wrap it again in the standard form.
+          BODY="$(printf '%s' "$ASC_PRIVATE_KEY" | grep -v -- '-----' | tr -d ' \r\n\t')"
+          {
+            echo "-----BEGIN PRIVATE KEY-----"
+            printf '%s' "$BODY" | fold -w 64
+            echo
+            echo "-----END PRIVATE KEY-----"
+          } > "$KEY"
+          if ! openssl pkey -in "$KEY" -noout 2>/dev/null; then
+            echo "::error::ASC_PRIVATE_KEY is not a valid .p8 key. Paste the whole file content again."
+            exit 1
+          fi
           echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
 
       - name: Archive (signed through App Store Connect)
