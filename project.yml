@@ -1,17 +1,17 @@
-# Generate the Xcode project on a Mac:
-#   brew install xcodegen && xcodegen
-# Then open Murmur.xcodeproj, pick your team under Signing, and run on your iPhone.
+# The Xcode project is generated from this file (brew install xcodegen && xcodegen).
+# CI builds it on every push; the TestFlight workflow signs it and uploads it.
 name: Murmur
 options:
-  bundleIdPrefix: com.yourname          # change to your own reverse-domain
   deploymentTarget:
     iOS: "18.0"
 settings:
   base:
-    DEVELOPMENT_TEAM: ""                # your Apple Developer Team ID
+    DEVELOPMENT_TEAM: ""                # set by CI from the APPLE_TEAM_ID secret; pick your team in Xcode locally
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"        # CI uses the workflow run number, so every upload is newer
 targets:
   Murmur:
     type: application
@@ -25,16 +25,19 @@ targets:
       path: Murmur/Info.plist
       properties:
         CFBundleDisplayName: Murmur
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false   # only standard HTTPS
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSSupportsLiveActivities: true
         CFBundleURLTypes:
           - CFBundleURLName: murmur
             CFBundleURLSchemes: [murmur]
-        LSApplicationQueriesSchemes: [shortcuts]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.murmur
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.amit1208levy.murmur
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   MurmurWidgets:
     type: app-extension
     platform: iOS
@@ -45,9 +48,18 @@ targets:
       path: MurmurWidgets/Info.plist
       properties:
         CFBundleDisplayName: Murmur
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.murmur.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.amit1208levy.murmur.widgets
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET_EXTENSION"
+schemes:
+  Murmur:
+    build:
+      targets:
+        Murmur: all
+    archive:
+      config: Release

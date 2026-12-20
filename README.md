@@ -13,19 +13,48 @@ Claude חושב ב-Dynamic Island, התשובה קופצת לכמה שניות �
 | `murmur://ask?text=…` | כל אפליקציה שיודעת לפתוח קישור יכולה לשלוח טקסט ל-Claude |
 | הגדרות | מפתח API (ב-Keychain בלבד), בחירת מודל, כמה שניות התשובה נשארת, המשך שיחה, רשימת קיצורים מותרים |
 
-## התקנה (על Mac, פעם אחת)
+## התקנה דרך TestFlight (בלי Mac)
+
+כל דחיפה ל-`main` נבנית, נחתמת ועולה ל-TestFlight אוטומטית. הגדרה חד-פעמית:
+
+**1. מזהה לאפליקציה** — [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list) ←
+Identifiers ← ➕ ← App IDs ← App ← Explicit, Bundle ID:
+`io.github.amit1208levy.murmur`
+
+**2. האפליקציה ב-App Store Connect** — [appstoreconnect.apple.com](https://appstoreconnect.apple.com/apps) ← ➕ ← New App:
+iOS, שם כלשהו פנוי (למשל "Murmur AL"), Bundle ID מהשלב הקודם, SKU `murmur`.
+
+**3. מפתח API** — App Store Connect ← Users and Access ← Integrations ← App Store Connect API ←
+Team Keys ← ➕, תפקיד **Admin** (צריך אותו לחתימה בענן). הורד את קובץ ה-`.p8` (אפשר רק פעם אחת).
+
+**4. ארבעה Secrets בריפו** — GitHub ← murmur ← Settings ← Secrets and variables ← Actions ← New repository secret:
+
+| שם | מה לשים |
+|---|---|
+| `ASC_KEY_ID` | ה-Key ID של המפתח |
+| `ASC_ISSUER_ID` | ה-Issuer ID (מעל רשימת המפתחות) |
+| `ASC_PRIVATE_KEY` | כל התוכן של קובץ ה-`.p8`, כולל שורות ה-BEGIN/END |
+| `APPLE_TEAM_ID` | ה-Team ID בן 10 התווים (developer.apple.com ← Membership) |
+
+**5. הרצה** — GitHub ← Actions ← TestFlight ← Run workflow. אחרי ~15 דקות עיבוד של Apple:
+App Store Connect ← האפליקציה ← TestFlight ← Internal Testing ← הוסף את עצמך,
+ובאייפון התקן את אפליקציית **TestFlight** ומשם את Murmur.
+
+**6.** באפליקציה: ⚙︎ ← הדבק מפתח Claude API מ-platform.claude.com ← שמור.
+
+המפתחות נשמרים רק כ-Secrets מוצפנים של GitHub, הקובץ נמחק מהשרת בסוף כל ריצה, ושום דבר מהם לא מודפס ללוג.
+
+## התקנה דרך Xcode (אם יש Mac)
 
 ```bash
 brew install xcodegen
 ```
 
 ```bash
-cd Murmur && xcodegen
+cd murmur && xcodegen && open Murmur.xcodeproj
 ```
 
-1. ב-`project.yml` שנה את `com.yourname` למזהה שלך ומלא `DEVELOPMENT_TEAM` (או בחר Team ב-Xcode ← Signing לשני ה-targets).
-2. פתח את `Murmur.xcodeproj`, חבר את האייפון, ובחר Run.
-3. באפליקציה: ⚙︎ ← הדבק מפתח מ-platform.claude.com ← שמור.
+בחר Team ב-Signing לשני ה-targets, חבר את האייפון ולחץ Run.
 
 ## הקיצור שקופץ ונעלם (המומלץ)
 
