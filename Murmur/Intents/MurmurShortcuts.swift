@@ -1,0 +1,28 @@
+import AppIntents
+
+/// Makes Murmur's actions appear in Shortcuts, Spotlight, Siri and the Action button
+/// picker as soon as the app is installed, with no setup.
+struct MurmurShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: AskClaudeIntent(),
+            phrases: ["Ask \(.applicationName)",
+                      "שאל את \(.applicationName)"],
+            shortTitle: "Ask Claude",
+            systemImageName: "sparkle")
+        AppShortcut(
+            intent: RunCommandIntent(),
+            phrases: ["Do with \(.applicationName)",
+                      "תעשה עם \(.applicationName)"],
+            shortTitle: "Do with Claude",
+            systemImageName: "bolt")
+        AppShortcut(
+            intent: OpenComposerIntent(),
+            phrases: ["Type to \(.applicationName)",
+                      "כתוב ל-\(.applicationName)"],
+            shortTitle: "Type to Claude",
+            systemImageName: "keyboard")
+    }
+
+    static let shortcutTileColor: ShortcutTileColor = .orange
+}

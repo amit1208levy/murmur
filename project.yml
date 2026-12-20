@@ -1,0 +1,53 @@
+# Generate the Xcode project on a Mac:
+#   brew install xcodegen && xcodegen
+# Then open Murmur.xcodeproj, pick your team under Signing, and run on your iPhone.
+name: Murmur
+options:
+  bundleIdPrefix: com.yourname          # change to your own reverse-domain
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""                # your Apple Developer Team ID
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Murmur:
+    type: application
+    platform: iOS
+    sources:
+      - path: Murmur
+      - path: Shared
+    dependencies:
+      - target: MurmurWidgets
+    info:
+      path: Murmur/Info.plist
+      properties:
+        CFBundleDisplayName: Murmur
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: murmur
+            CFBundleURLSchemes: [murmur]
+        LSApplicationQueriesSchemes: [shortcuts]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.murmur
+  MurmurWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: MurmurWidgets
+      - path: Shared
+    info:
+      path: MurmurWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Murmur
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.murmur.widgets
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET_EXTENSION"

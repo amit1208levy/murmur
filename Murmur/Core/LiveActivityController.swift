@@ -1,0 +1,55 @@
+import ActivityKit
+import UIKit
+
+/// Shows Claude in the Dynamic Island: "thinking…" while it works, then the answer
+/// pops open for a few seconds and the island goes back to normal.
+@MainActor
+enum LiveActivityController {
+    typealias State = MurmurActivityAttributes.ContentState
+
+    static func start(question: String) -> Activity<MurmurActivityAttributes>? {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return nil }
+        let content = ActivityContent(
+            state: State(phase: .thinking, text: "חושב…"),
+            // If the app is ever killed mid-answer, the activity marks itself stale.
+            staleDate: Date().addingTimeInterval(90))
+        return try? Activity.request(
+            attributes: MurmurActivityAttributes(question: String(question.prefix(80))),
+            content: content,
+            pushType: nil)
+    }
+
+    /// Shows the answer (or a failure), expands the island briefly, then ends it.
+    /// Returns at once: the hold runs under a short background-task assertion, so the
+    /// shortcut that called Murmur can carry on (for example, to speak the answer).
+    static func finish(_ activity: Activity<MurmurActivityAttributes>?, text: String, failed: Bool) {
+        guard let activity else { return }
+        let hold = AppSettings.holdSeconds
+        let state = State(phase: failed ? .failed : .answered, text: text)
+        let snippet = String(text.prefix(140))
+
+        var taskID = UIBackgroundTaskIdentifier.invalid
+        taskID = UIApplication.shared.beginBackgroundTask(withName: "murmur.hold") {
+            UIApplication.shared.endBackgroundTask(taskID)
+        }
+
+        Task {
+            await activity.update(
+                ActivityContent(state: state, staleDate: Date().addingTimeInterval(hold + 30)),
+                alertConfiguration: AlertConfiguration(
+                    title: "Claude",
+                    body: LocalizedStringResource(stringLiteral: snippet),
+                    sound: .default))
+            try? await Task.sleep(for: .seconds(hold))
+            await activity.end(nil, dismissalPolicy: .immediate)
+            UIApplication.shared.endBackgroundTask(taskID)
+        }
+    }
+
+    /// Clears anything left over, for example after the app was killed.
+    static func endAll() async {
+        for activity in Activity<MurmurActivityAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+    }
+}

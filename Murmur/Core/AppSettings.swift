@@ -1,0 +1,72 @@
+import Foundation
+
+/// Plain settings (nothing secret: the API key lives in the Keychain).
+enum AppSettings {
+    enum Keys {
+        static let model = "model"
+        static let holdSeconds = "holdSeconds"
+        static let contextMinutes = "contextMinutes"
+        static let allowedShortcuts = "allowedShortcuts"
+    }
+
+    private static var defaults: UserDefaults { .standard }
+
+    static var model: ClaudeModel {
+        ClaudeModel(rawValue: defaults.string(forKey: Keys.model) ?? "") ?? .opus
+    }
+
+    /// How long the answer stays in the Dynamic Island before it disappears.
+    static var holdSeconds: Double {
+        let v = defaults.double(forKey: Keys.holdSeconds)
+        return v > 0 ? v : 8
+    }
+
+    /// Questions asked within this many minutes of the last one continue the same conversation.
+    static var contextMinutes: Double {
+        defaults.object(forKey: Keys.contextMinutes) as? Double ?? 5
+    }
+
+    /// The only Shortcuts Claude may run, one name per line, set by you in Settings.
+    static var allowedShortcuts: [String] {
+        (defaults.string(forKey: Keys.allowedShortcuts) ?? "")
+            .split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+}
+
+/// Checks every piece of text before it goes to Claude, wherever it came from
+/// (Siri, a Shortcut, a URL, the keyboard).
+enum InputGuard {
+    static let maxLength = 4000
+
+    static func clean(_ raw: String) throws -> String {
+        let filtered = raw.unicodeScalars.filter { scalar in
+            scalar == "\n" || scalar == "\t" || !CharacterSet.controlCharacters.contains(scalar)
+        }
+        let text = String(String.UnicodeScalarView(filtered))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.count <= maxLength else { throw ClaudeError.invalidInput }
+        return text
+    }
+}
+
+enum Prompts {
+    static let ask = """
+    You are Claude, summoned with a quick shortcut on the user's iPhone. Your answer \
+    shows in the Dynamic Island and on screen for a few seconds, so answer in one to \
+    three short sentences unless the user asks for more. Reply in the language the \
+    user writes in (often Hebrew). The text may come from a lip-reading keyboard and \
+    contain recognition mistakes: work out the most likely intended meaning, and only \
+    if it is truly unclear, ask one short clarifying question.
+    """
+
+    static let command = """
+    You turn a short request from the user's iPhone into one action, using the tools. \
+    The text may come from a lip-reading keyboard and contain recognition mistakes: \
+    work out the most likely intended meaning. Use run_shortcut only with a shortcut \
+    from its list. Use open_link for calls, messages, email, maps and web pages. If no \
+    tool fits, or the request is unclear, answer in one short sentence instead of \
+    guessing, in the user's language (often Hebrew).
+    """
+}

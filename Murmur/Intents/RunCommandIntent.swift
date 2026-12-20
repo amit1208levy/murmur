@@ -1,0 +1,38 @@
+import AppIntents
+import UIKit
+
+/// "Do with Claude": you say (or lip-type) what you want, Claude picks one action —
+/// call, message, email, maps, a web page, or one of the Shortcuts you allowed — and
+/// Murmur asks you to confirm before anything happens. Opening a link or a Shortcut
+/// needs the app in front for a moment; iOS allows nothing else.
+struct RunCommandIntent: AppIntent, ForegroundContinuableIntent {
+    static let title: LocalizedStringResource = "Do with Claude"
+    static let description = IntentDescription(
+        "Claude turns your request into one action on the phone (call, message, maps, web, or an allowed Shortcut), after you confirm.")
+    static let openAppWhenRun = false
+
+    @Parameter(title: "Request", requestValueDialog: "מה לעשות?")
+    var command: String
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Do with Claude: \(\.$command)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        switch try await AskEngine.shared.plan(command) {
+        case .reply(let text):
+            return .result(value: text, dialog: IntentDialog(stringLiteral: text))
+
+        case .action(let action):
+            // Nothing runs without your yes.
+            try await requestConfirmation(
+                result: .result(dialog: IntentDialog(stringLiteral: action.confirmText)),
+                confirmationActionName: .go)
+            let url = action.url
+            throw needsToContinueInForegroundError(IntentDialog(stringLiteral: action.confirmText)) {
+                UIApplication.shared.open(url)
+            }
+        }
+    }
+}
