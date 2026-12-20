@@ -27,14 +27,13 @@ iOS, שם כלשהו פנוי (למשל "Murmur AL"), Bundle ID מהשלב הק�
 **3. מפתח API** — App Store Connect ← Users and Access ← Integrations ← App Store Connect API ←
 Team Keys ← ➕, תפקיד **Admin** (צריך אותו לחתימה בענן). הורד את קובץ ה-`.p8` (אפשר רק פעם אחת).
 
-**4. ארבעה Secrets בריפו** — GitHub ← murmur ← Settings ← Secrets and variables ← Actions ← New repository secret:
+**4. שלושה Secrets בריפו** — GitHub ← murmur ← Settings ← Secrets and variables ← Actions ← New repository secret:
 
 | שם | מה לשים |
 |---|---|
 | `ASC_KEY_ID` | ה-Key ID של המפתח |
 | `ASC_ISSUER_ID` | ה-Issuer ID (מעל רשימת המפתחות) |
 | `ASC_PRIVATE_KEY` | כל התוכן של קובץ ה-`.p8`, כולל שורות ה-BEGIN/END |
-| `APPLE_TEAM_ID` | ה-Team ID בן 10 התווים (developer.apple.com ← Membership) |
 
 **5. הרצה** — GitHub ← Actions ← TestFlight ← Run workflow. אחרי ~15 דקות עיבוד של Apple:
 App Store Connect ← האפליקציה ← TestFlight ← Internal Testing ← הוסף את עצמך,

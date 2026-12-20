@@ -6,7 +6,7 @@ options:
     iOS: "18.0"
 settings:
   base:
-    DEVELOPMENT_TEAM: ""                # set by CI from the APPLE_TEAM_ID secret; pick your team in Xcode locally
+    DEVELOPMENT_TEAM: LA66W2QR5B
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"

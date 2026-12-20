@@ -1,7 +1,7 @@
 name: TestFlight
 
 # Signs Murmur with your Apple Developer account and uploads it to TestFlight on
-# every push to main. Needs four repository secrets (see README); without them
+# every push to main. Needs three repository secrets (see README); without them
 # it skips with a notice.
 
 on:
@@ -11,6 +11,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  APPLE_TEAM_ID: LA66W2QR5B   # Team ID: not secret, it is in every app you sign
 
 concurrency:
   group: testflight
@@ -27,9 +30,8 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_PRIVATE_KEY" ] || [ -z "$APPLE_TEAM_ID" ]; then
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_PRIVATE_KEY" ]; then
             echo "::notice::TestFlight secrets are not set yet, so nothing was uploaded."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           elif ! [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
@@ -62,7 +64,6 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set -o pipefail
@@ -83,7 +84,6 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
