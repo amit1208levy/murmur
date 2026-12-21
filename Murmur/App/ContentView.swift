@@ -34,7 +34,7 @@ struct ContentView: View {
                             }
                         }
                     } footer: {
-                        Text("Claude עונה דרך האפליקציה הרשמית, על המנוי שלך. Murmur מציג את התשובה ב-Dynamic Island, ומבצע פעולות רק אחרי אישור שלך.")
+                        Text("Claude עונה דרך האפליקציה הרשמית, על המנוי שלך. Murmur מציג את התשובה ב-Dynamic Island, ומבצע רק פעולות מהרשימה שלך.")
                     }
                 } else if !hasKey {
                     Section {

@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.Keys.allowedShortcuts) private var allowedShortcuts = ""
     @AppStorage(AppSettings.Keys.engine) private var engine = AppSettings.Engine.claudeApp.rawValue
     @AppStorage(AppSettings.Keys.bridgeShortcut) private var bridgeShortcut = "Murmur"
+    @AppStorage(AppSettings.Keys.confirmActions) private var confirmActions = false
 
     private var usesAPI: Bool { engine == AppSettings.Engine.api.rawValue }
 
@@ -110,13 +111,19 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("לשאול לפני כל פעולה", isOn: $confirmActions)
+            } footer: {
+                Text("כבוי: Claude מבצע מיד. גם כך, iOS שואל לפני שיחה, והודעה או מייל רק נפתחים כטיוטה שאתה שולח.")
+            }
+
+            Section {
                 TextEditor(text: $allowedShortcuts)
                     .frame(minHeight: 100)
                     .textInputAutocapitalization(.never)
             } header: {
                 Text("קיצורים ש-Claude רשאי להפעיל")
             } footer: {
-                Text("שם קיצור אחד בכל שורה, בדיוק כמו באפליקציית קיצורים. Claude יכול להפעיל רק אותם, ותמיד אחרי אישור שלך.")
+                Text("שם קיצור אחד בכל שורה, בדיוק כמו באפליקציית קיצורים. Claude יכול להפעיל רק אותם.")
             }
         }
         .navigationTitle("הגדרות")

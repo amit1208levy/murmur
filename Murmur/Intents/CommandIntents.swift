@@ -66,11 +66,11 @@ struct GetCommandPromptIntent: AppIntent {
     }
 }
 
-/// Checks the command Claude returned, asks you to confirm, then does it.
+/// Checks the command Claude returned against your allowlist, then does it.
 struct RunClaudeCommandIntent: AppIntent, LiveActivityIntent, ForegroundContinuableIntent {
     static let title: LocalizedStringResource = "Run Claude Command"
     static let description = IntentDescription(
-        "Runs the action that the Claude app chose (call, message, email, maps, web or one of your allowed Shortcuts), after you confirm. A plain answer is shown in the Dynamic Island.")
+        "Runs the action that the Claude app chose (call, message, email, maps, web or one of your allowed Shortcuts). A plain answer is shown in the Dynamic Island.")
     static let openAppWhenRun = false
 
     @Parameter(title: "Claude's response")
@@ -94,9 +94,11 @@ struct RunClaudeCommandIntent: AppIntent, LiveActivityIntent, ForegroundContinua
         }
 
         LiveActivityController.current.map { LiveActivityController.finish($0, text: action.confirmText, failed: false) }
-        try await requestConfirmation(actionName: .go, dialog: IntentDialog(stringLiteral: action.confirmText))
+        if AppSettings.confirmActions {
+            try await requestConfirmation(actionName: .go, dialog: IntentDialog(stringLiteral: action.confirmText))
+        }
         let url = action.url
-        throw needsToContinueInForegroundError(IntentDialog(stringLiteral: action.confirmText)) {
+        throw needsToContinueInForegroundError(IntentDialog(stringLiteral: action.confirmText), alwaysConfirm: false) {
             UIApplication.shared.open(url)
         }
     }

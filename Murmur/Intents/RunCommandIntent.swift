@@ -3,12 +3,12 @@ import UIKit
 
 /// "Do with Claude": you say (or lip-type) what you want, Claude picks one action —
 /// call, message, email, maps, a web page, or one of the Shortcuts you allowed — and
-/// Murmur asks you to confirm before anything happens. Opening a link or a Shortcut
+/// Murmur checks it against your allowlist before anything happens. Opening a link or a Shortcut
 /// needs the app in front for a moment; iOS allows nothing else.
 struct RunCommandIntent: AppIntent, ForegroundContinuableIntent {
     static let title: LocalizedStringResource = "Do with Claude (API Key)"
     static let description = IntentDescription(
-        "Claude turns your request into one action on the phone (call, message, maps, web, or an allowed Shortcut), after you confirm.")
+        "Claude turns your request into one action on the phone (call, message, maps, web, or an allowed Shortcut).")
     static let openAppWhenRun = false
 
     @Parameter(title: "Request", requestValueDialog: "מה לעשות?")
@@ -25,12 +25,13 @@ struct RunCommandIntent: AppIntent, ForegroundContinuableIntent {
             return .result(value: text, dialog: IntentDialog(stringLiteral: text))
 
         case .action(let action):
-            // Nothing runs without your yes.
-            try await requestConfirmation(
-                actionName: .go,
-                dialog: IntentDialog(stringLiteral: action.confirmText))
+            if AppSettings.confirmActions {
+                try await requestConfirmation(
+                    actionName: .go,
+                    dialog: IntentDialog(stringLiteral: action.confirmText))
+            }
             let url = action.url
-            throw needsToContinueInForegroundError(IntentDialog(stringLiteral: action.confirmText)) {
+            throw needsToContinueInForegroundError(IntentDialog(stringLiteral: action.confirmText), alwaysConfirm: false) {
                 UIApplication.shared.open(url)
             }
         }

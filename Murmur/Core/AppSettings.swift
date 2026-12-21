@@ -9,6 +9,7 @@ enum AppSettings {
         static let allowedShortcuts = "allowedShortcuts"
         static let engine = "engine"
         static let bridgeShortcut = "bridgeShortcut"
+        static let confirmActions = "confirmActions"
     }
 
     /// Who answers: the official Claude app (your claude.ai plan, through a Shortcut)
@@ -49,6 +50,13 @@ enum AppSettings {
     /// Questions asked within this many minutes of the last one continue the same conversation.
     static var contextMinutes: Double {
         defaults.object(forKey: Keys.contextMinutes) as? Double ?? 5
+    }
+
+    /// Ask "are you sure?" before every action. Off by default: iOS itself still asks
+    /// before a call, a message or an email only opens as a draft you send, and
+    /// Shortcuts are limited to the ones you listed.
+    static var confirmActions: Bool {
+        defaults.bool(forKey: Keys.confirmActions)
     }
 
     /// The only Shortcuts Claude may run, one name per line, set by you in Settings.
