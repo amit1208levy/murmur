@@ -12,7 +12,7 @@ import AppIntents
 struct ShowThinkingIntent: AppIntent, LiveActivityIntent {
     static let title: LocalizedStringResource = "Show Claude Thinking"
     static let description = IntentDescription(
-        "Shows Claude as thinking in the Dynamic Island. Put it before the Claude app's Ask Claude action.")
+        "Shows Claude as thinking in the Dynamic Island. Its result is your message with the conversation so far: give it to the Claude app's Ask Claude so Claude remembers.")
     static let openAppWhenRun = false
 
     @Parameter(title: "Question")
@@ -22,12 +22,16 @@ struct ShowThinkingIntent: AppIntent, LiveActivityIntent {
         Summary("Show Claude thinking about \(\.$question)")
     }
 
+    /// Returns your message with the conversation so far in front of it: give this to
+    /// the Claude app's Ask Claude and every question continues the last one.
     @MainActor
-    func perform() async throws -> some IntentResult {
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
         await LiveActivityController.endAll()
         let text = InputGuard.cleanAnswer(question ?? "")
         _ = LiveActivityController.start(question: text)
-        return .result()
+        guard !text.isEmpty else { return .result(value: "") }
+        UserDefaults.standard.set(text, forKey: AppSettings.Keys.pendingQuestion)
+        return .result(value: ConversationStore.shared.promptWithConversation(text))
     }
 }
 
