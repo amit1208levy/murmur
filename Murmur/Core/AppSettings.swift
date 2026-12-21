@@ -84,6 +84,25 @@ enum InputGuard {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return String(text.prefix(8000))
     }
+
+    /// The Claude app answers in Markdown; the island and the history show plain text.
+    static func plainText(_ raw: String) -> String {
+        let lines = cleanAnswer(raw).components(separatedBy: "\n").map { line -> String in
+            var l = line
+            while l.hasPrefix("#") { l.removeFirst() }
+            let trimmed = l.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") {
+                l = "• " + trimmed.dropFirst(2)
+            }
+            for mark in ["**", "__", "`"] {
+                l = l.replacingOccurrences(of: mark, with: "")
+            }
+            return l.trimmingCharacters(in: .whitespaces)
+        }
+        return lines.joined(separator: "\n")
+            .replacingOccurrences(of: "\n\n\n", with: "\n\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 enum Prompts {

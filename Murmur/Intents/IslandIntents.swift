@@ -52,7 +52,7 @@ struct ShowAnswerIntent: AppIntent, LiveActivityIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        let text = InputGuard.cleanAnswer(answer)
+        let text = InputGuard.plainText(answer)
         let asked = InputGuard.cleanAnswer(question ?? "")
         let activity = LiveActivityController.current ?? LiveActivityController.start(question: asked)
         LiveActivityController.finish(activity, text: text.isEmpty ? "לא התקבלה תשובה." : text, failed: text.isEmpty)
