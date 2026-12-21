@@ -1,7 +1,7 @@
 name: TestFlight
 
 # Signs Murmur with your Apple Developer account and uploads it to TestFlight on
-# every push to main. Needs three repository secrets (see README); without them
+# every push to main. Needs two repository secrets (see README); without them
 # it skips with a notice.
 
 on:
@@ -14,6 +14,7 @@ permissions:
 
 env:
   APPLE_TEAM_ID: LA66W2QR5B   # Team ID: not secret, it is in every app you sign
+  ASC_ISSUER_ID_VALUE: 32eb38ce-86ad-4d41-b3b1-778d29638df1   # Issuer ID: an account identifier, useless without the .p8
 
 concurrency:
   group: testflight
@@ -28,12 +29,11 @@ jobs:
         id: check
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_ISSUER_ID: ${{ env.ASC_ISSUER_ID_VALUE }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: |
           missing=""
           [ -z "$ASC_KEY_ID" ] && missing="$missing ASC_KEY_ID"
-          [ -z "$ASC_ISSUER_ID" ] && missing="$missing ASC_ISSUER_ID"
           [ -z "$ASC_PRIVATE_KEY" ] && missing="$missing ASC_PRIVATE_KEY"
           if [ -n "$missing" ]; then
             echo "::notice::Missing repository secrets:$missing. Nothing was uploaded."
@@ -79,7 +79,7 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_ISSUER_ID: ${{ env.ASC_ISSUER_ID_VALUE }}
         run: |
           python3 -m pip install --quiet --break-system-packages "pyjwt[crypto]" >/dev/null 2>&1 \
             || python3 -m pip install --quiet "pyjwt[crypto]" >/dev/null
@@ -110,7 +110,7 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_ISSUER_ID: ${{ env.ASC_ISSUER_ID_VALUE }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set -o pipefail
@@ -130,7 +130,7 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_ISSUER_ID: ${{ env.ASC_ISSUER_ID_VALUE }}
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
