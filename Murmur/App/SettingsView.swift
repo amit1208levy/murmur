@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.Keys.engine) private var engine = AppSettings.Engine.claudeApp.rawValue
     @AppStorage(AppSettings.Keys.bridgeShortcut) private var bridgeShortcut = "Murmur"
     @AppStorage(AppSettings.Keys.confirmActions) private var confirmActions = false
+    @AppStorage(AppSettings.Keys.continuousChat) private var continuousChat = true
 
     private var usesAPI: Bool { engine == AppSettings.Engine.api.rawValue }
 
@@ -82,11 +83,22 @@ struct SettingsView: View {
 
             Section {
                 Stepper("התשובה נשארת \(Int(holdSeconds)) שניות", value: $holdSeconds, in: 3...30, step: 1)
-                Stepper(contextMinutes == 0 ? "כל שאלה מתחילה שיחה חדשה"
-                                            : "המשך שיחה עד \(Int(contextMinutes)) דקות",
-                        value: $contextMinutes, in: 0...30, step: 1)
             } header: {
                 Text("Dynamic Island")
+            }
+
+            Section {
+                Toggle("שיחה אחת רציפה", isOn: $continuousChat)
+                if !continuousChat {
+                    Stepper(contextMinutes == 0 ? "כל שאלה מתחילה שיחה חדשה"
+                                                : "המשך שיחה עד \(Int(contextMinutes)) דקות",
+                            value: $contextMinutes, in: 0...30, step: 1)
+                }
+                Button("התחל שיחה חדשה") { ConversationStore.shared.startNewConversation() }
+            } header: {
+                Text("שיחה")
+            } footer: {
+                Text("Claude זוכר את 10 ההודעות האחרונות עד שתתחיל שיחה חדשה. אפשר גם להגיד ל-Siri \"שיחה חדשה ב-Murmur\".")
             }
 
             Section {

@@ -73,6 +73,7 @@ struct ContentView: View {
                             }
                             .padding(.vertical, 4)
                         }
+                        Button("שיחה חדשה") { store.startNewConversation() }
                         Button("נקה היסטוריה", role: .destructive) { store.clear() }
                     }
                 }

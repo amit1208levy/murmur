@@ -17,7 +17,7 @@ final class AskEngine {
         let client = try client()
         let activity = LiveActivityController.start(question: question)
         do {
-            let history = ConversationStore.shared.recentContext(withinMinutes: AppSettings.contextMinutes)
+            let history = ConversationStore.shared.recentContext()
             let response = try await client.send(
                 system: Prompts.ask,
                 messages: history + [ChatMessage(role: "user", content: question)])

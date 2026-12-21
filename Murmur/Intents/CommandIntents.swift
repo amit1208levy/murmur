@@ -97,15 +97,29 @@ struct RunClaudeCommandIntent: AppIntent, LiveActivityIntent, ForegroundContinua
         if AppSettings.confirmActions {
             try await requestConfirmation(actionName: .go, dialog: IntentDialog(stringLiteral: action.confirmText))
         }
-        let url = action.url
-        throw needsToContinueInForegroundError(IntentDialog(stringLiteral: action.confirmText), alwaysConfirm: false) {
-            UIApplication.shared.open(url)
-        }
+        try await openInForeground(action.url, dialog: action.confirmText)
+        return .result()
     }
 
     @MainActor
     private func showInIsland(_ text: String, failed: Bool) {
         let activity = LiveActivityController.current ?? LiveActivityController.start(question: "")
         LiveActivityController.finish(activity, text: text, failed: failed)
+    }
+}
+
+extension ForegroundContinuableIntent {
+    /// Opening a link needs Murmur in front for a moment. On iOS 26 that happens without
+    /// an extra "continue in Murmur?" prompt when you have used Murmur recently.
+    @MainActor
+    func openInForeground(_ url: URL, dialog: String) async throws {
+        if #available(iOS 26.0, *) {
+            try await continueInForeground(IntentDialog(stringLiteral: dialog), alwaysConfirm: false)
+            _ = await UIApplication.shared.open(url)
+        } else {
+            throw needsToContinueInForegroundError(IntentDialog(stringLiteral: dialog)) {
+                UIApplication.shared.open(url)
+            }
+        }
     }
 }

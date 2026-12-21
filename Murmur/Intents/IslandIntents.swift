@@ -53,12 +53,51 @@ struct ShowAnswerIntent: AppIntent, LiveActivityIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let text = InputGuard.plainText(answer)
-        let asked = InputGuard.cleanAnswer(question ?? "")
+        let given = InputGuard.cleanAnswer(question ?? "")
+        let pending = UserDefaults.standard.string(forKey: AppSettings.Keys.pendingQuestion) ?? ""
+        let asked = given.isEmpty ? pending : given
+        UserDefaults.standard.removeObject(forKey: AppSettings.Keys.pendingQuestion)
         let activity = LiveActivityController.current ?? LiveActivityController.start(question: asked)
         LiveActivityController.finish(activity, text: text.isEmpty ? "לא התקבלה תשובה." : text, failed: text.isEmpty)
         if !text.isEmpty {
             ConversationStore.shared.append(question: asked, answer: text)
         }
         return .result(value: text)
+    }
+}
+
+/// Puts the conversation so far in front of your new message, so the Claude app's
+/// Ask Claude (which starts a fresh chat each time) continues where you left off.
+struct ContinueConversationIntent: AppIntent {
+    static let title: LocalizedStringResource = "Continue Claude Conversation"
+    static let description = IntentDescription(
+        "Adds the conversation so far to your message. Give its result to the Claude app's Ask Claude, so every question continues the last one.")
+    static let openAppWhenRun = false
+
+    @Parameter(title: "Message")
+    var message: String
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Continue the conversation with \(\.$message)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        let clean = try InputGuard.clean(message)
+        UserDefaults.standard.set(clean, forKey: AppSettings.Keys.pendingQuestion)
+        return .result(value: ConversationStore.shared.promptWithConversation(clean))
+    }
+}
+
+/// Claude forgets the conversation; the next question starts fresh.
+struct NewConversationIntent: AppIntent {
+    static let title: LocalizedStringResource = "New Claude Conversation"
+    static let description = IntentDescription("Starts a new conversation: Claude forgets what you said before.")
+    static let openAppWhenRun = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        ConversationStore.shared.startNewConversation()
+        return .result(dialog: "שיחה חדשה התחילה.")
     }
 }

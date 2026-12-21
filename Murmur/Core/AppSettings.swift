@@ -10,6 +10,9 @@ enum AppSettings {
         static let engine = "engine"
         static let bridgeShortcut = "bridgeShortcut"
         static let confirmActions = "confirmActions"
+        static let continuousChat = "continuousChat"
+        static let conversationStart = "conversationStart"
+        static let pendingQuestion = "pendingQuestion"
     }
 
     /// Who answers: the official Claude app (your claude.ai plan, through a Shortcut)
@@ -50,6 +53,12 @@ enum AppSettings {
     /// Questions asked within this many minutes of the last one continue the same conversation.
     static var contextMinutes: Double {
         defaults.object(forKey: Keys.contextMinutes) as? Double ?? 5
+    }
+
+    /// One running conversation: every question continues the last one until you
+    /// start a new conversation. On by default.
+    static var continuousChat: Bool {
+        defaults.object(forKey: Keys.continuousChat) as? Bool ?? true
     }
 
     /// Ask "are you sure?" before every action. Off by default: iOS itself still asks

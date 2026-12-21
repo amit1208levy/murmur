@@ -40,17 +40,57 @@ final class ConversationStore {
     func clear() {
         turns = []
         save()
+        startNewConversation()
     }
 
-    /// Earlier turns to send along, if the last one was recent enough.
-    func recentContext(withinMinutes minutes: Double) -> [ChatMessage] {
-        guard minutes > 0, let last = turns.last,
+    /// Claude forgets what came before; the history on screen stays.
+    func startNewConversation() {
+        UserDefaults.standard.set(Date(), forKey: AppSettings.Keys.conversationStart)
+    }
+
+    /// The turns of the current conversation that Claude should see again.
+    func currentConversation(maxTurns: Int = 10) -> [Turn] {
+        let start = UserDefaults.standard.object(forKey: AppSettings.Keys.conversationStart) as? Date ?? .distantPast
+        let inConversation = turns.filter { $0.date > start }
+        if AppSettings.continuousChat {
+            return Array(inConversation.suffix(maxTurns))
+        }
+        let minutes = AppSettings.contextMinutes
+        guard minutes > 0, let last = inConversation.last,
               Date().timeIntervalSince(last.date) < minutes * 60 else { return [] }
         let cutoff = Date().addingTimeInterval(-minutes * 60 * 3)
-        return turns.suffix(6)
-            .filter { $0.date > cutoff }
-            .flatMap { [ChatMessage(role: "user", content: $0.question),
-                        ChatMessage(role: "assistant", content: $0.answer)] }
+        return inConversation.suffix(6).filter { $0.date > cutoff }
+    }
+
+    /// Earlier turns to send along to the API.
+    func recentContext() -> [ChatMessage] {
+        currentConversation().flatMap {
+            [ChatMessage(role: "user", content: $0.question.isEmpty ? "…" : $0.question),
+             ChatMessage(role: "assistant", content: $0.answer)]
+        }
+    }
+
+    /// The message for the Claude app's Ask Claude: the conversation so far, then the
+    /// new message. Each Ask Claude starts a fresh chat, so Murmur carries the thread.
+    func promptWithConversation(_ question: String) -> String {
+        let earlier = currentConversation()
+        guard !earlier.isEmpty else { return question }
+        var budget = 12_000
+        var lines: [String] = []
+        for turn in earlier.reversed() {
+            let block = "Me: \(turn.question.isEmpty ? "…" : String(turn.question.prefix(1500)))\nYou: \(String(turn.answer.prefix(1500)))"
+            guard budget - block.count > 0 else { break }
+            budget -= block.count
+            lines.insert(block, at: 0)
+        }
+        return """
+        This continues our conversation. What we said so far:
+
+        \(lines.joined(separator: "\n\n"))
+
+        My new message (answer only this, in its language, keeping the conversation in mind):
+        \(question)
+        """
     }
 
     private func save() {

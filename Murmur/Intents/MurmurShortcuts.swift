@@ -22,6 +22,12 @@ struct MurmurShortcuts: AppShortcutsProvider {
                       "כתוב ל-\(.applicationName)"],
             shortTitle: "Type to Claude",
             systemImageName: "keyboard")
+        AppShortcut(
+            intent: NewConversationIntent(),
+            phrases: ["New conversation in \(.applicationName)",
+                      "שיחה חדשה ב-\(.applicationName)"],
+            shortTitle: "New conversation",
+            systemImageName: "plus.bubble")
     }
 
     static let shortcutTileColor: ShortcutTileColor = .orange

@@ -30,10 +30,8 @@ struct RunCommandIntent: AppIntent, ForegroundContinuableIntent {
                     actionName: .go,
                     dialog: IntentDialog(stringLiteral: action.confirmText))
             }
-            let url = action.url
-            throw needsToContinueInForegroundError(IntentDialog(stringLiteral: action.confirmText), alwaysConfirm: false) {
-                UIApplication.shared.open(url)
-            }
+            try await openInForeground(action.url, dialog: action.confirmText)
+            return .result(value: action.confirmText, dialog: IntentDialog(stringLiteral: action.confirmText))
         }
     }
 }
