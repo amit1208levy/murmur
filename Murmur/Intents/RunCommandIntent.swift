@@ -6,7 +6,7 @@ import UIKit
 /// Murmur asks you to confirm before anything happens. Opening a link or a Shortcut
 /// needs the app in front for a moment; iOS allows nothing else.
 struct RunCommandIntent: AppIntent, ForegroundContinuableIntent {
-    static let title: LocalizedStringResource = "Do with Claude"
+    static let title: LocalizedStringResource = "Do with Claude (API Key)"
     static let description = IntentDescription(
         "Claude turns your request into one action on the phone (call, message, maps, web, or an allowed Shortcut), after you confirm.")
     static let openAppWhenRun = false

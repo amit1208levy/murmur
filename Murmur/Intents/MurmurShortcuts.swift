@@ -8,13 +8,13 @@ struct MurmurShortcuts: AppShortcutsProvider {
             intent: AskClaudeIntent(),
             phrases: ["Ask \(.applicationName)",
                       "שאל את \(.applicationName)"],
-            shortTitle: "Ask Claude",
+            shortTitle: "Ask (API key)",
             systemImageName: "sparkle")
         AppShortcut(
             intent: RunCommandIntent(),
             phrases: ["Do with \(.applicationName)",
                       "תעשה עם \(.applicationName)"],
-            shortTitle: "Do with Claude",
+            shortTitle: "Do (API key)",
             systemImageName: "bolt")
         AppShortcut(
             intent: OpenComposerIntent(),

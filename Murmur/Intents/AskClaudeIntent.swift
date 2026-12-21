@@ -7,7 +7,7 @@ import AppIntents
 /// LiveActivityIntent lets it start the Dynamic Island activity from the background,
 /// and makes it run in the app's process.
 struct AskClaudeIntent: AppIntent, LiveActivityIntent {
-    static let title: LocalizedStringResource = "Ask Claude"
+    static let title: LocalizedStringResource = "Ask Claude with API Key"
     static let description = IntentDescription(
         "Sends text to Claude and shows the answer in the Dynamic Island. Feed it from Dictate Text, Ask for Input (any keyboard, including a lip-reading one), Get Clipboard, or another app.")
     static let openAppWhenRun = false
@@ -16,7 +16,7 @@ struct AskClaudeIntent: AppIntent, LiveActivityIntent {
     var question: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Ask Claude \(\.$question)")
+        Summary("Ask Claude with API key: \(\.$question)")
     }
 
     @MainActor
