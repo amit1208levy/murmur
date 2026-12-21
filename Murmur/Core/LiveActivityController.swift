@@ -44,6 +44,11 @@ enum LiveActivityController {
         }
     }
 
+    /// The bubble already on show, for example one a Shortcut started with "Show Claude Thinking".
+    static var current: Activity<MurmurActivityAttributes>? {
+        Activity<MurmurActivityAttributes>.activities.first { $0.activityState == .active }
+    }
+
     /// Clears anything left over, for example after the app was killed.
     static func endAll() async {
         for activity in Activity<MurmurActivityAttributes>.activities {

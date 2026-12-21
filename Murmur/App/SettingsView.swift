@@ -7,12 +7,43 @@ struct SettingsView: View {
     @AppStorage(AppSettings.Keys.holdSeconds) private var holdSeconds = 8.0
     @AppStorage(AppSettings.Keys.contextMinutes) private var contextMinutes = 5.0
     @AppStorage(AppSettings.Keys.allowedShortcuts) private var allowedShortcuts = ""
+    @AppStorage(AppSettings.Keys.engine) private var engine = AppSettings.Engine.claudeApp.rawValue
+    @AppStorage(AppSettings.Keys.bridgeShortcut) private var bridgeShortcut = "Murmur"
+
+    private var usesAPI: Bool { engine == AppSettings.Engine.api.rawValue }
 
     @State private var keyField = ""
     @State private var keyStatus = Keychain.hasAPIKey ? "שמור ב-Keychain" : "לא הוגדר"
 
     var body: some View {
         Form {
+            Section {
+                Picker("מי עונה", selection: $engine) {
+                    ForEach(AppSettings.Engine.allCases) { Text($0.label).tag($0.rawValue) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } header: {
+                Text("איך מדברים עם Claude")
+            } footer: {
+                Text(usesAPI
+                     ? "Murmur פונה ישירות ל-Claude API עם המפתח שלך. משלמים לפי שימוש ב-platform.claude.com."
+                     : "Murmur מעביר את השאלה לאפליקציה הרשמית של Claude דרך קיצור, והתשובה נספרת במנוי שלך. בלי מפתח API.")
+            }
+
+            if !usesAPI {
+                Section {
+                    TextField("Murmur", text: $bridgeShortcut)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } header: {
+                    Text("שם הקיצור שמחבר ל-Claude")
+                } footer: {
+                    Text("בדיוק כמו באפליקציית קיצורים. ההוראות לבנייה שלו במסך הראשי.")
+                }
+            }
+
+            if usesAPI {
             Section {
                 SecureField("sk-ant-…", text: $keyField)
                     .textInputAutocapitalization(.never)
@@ -44,6 +75,7 @@ struct SettingsView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             }
+            }
 
             Section {
                 Stepper("התשובה נשארת \(Int(holdSeconds)) שניות", value: $holdSeconds, in: 3...30, step: 1)
@@ -54,6 +86,7 @@ struct SettingsView: View {
                 Text("Dynamic Island")
             }
 
+            if usesAPI {
             Section {
                 TextEditor(text: $allowedShortcuts)
                     .frame(minHeight: 100)
@@ -61,7 +94,8 @@ struct SettingsView: View {
             } header: {
                 Text("קיצורים ש-Claude רשאי להפעיל")
             } footer: {
-                Text("שם קיצור אחד בכל שורה, בדיוק כמו באפליקציית קיצורים. Claude יכול להפעיל רק אותם, ותמיד אחרי אישור שלך.")
+                Text("שם קיצור אחד בכל שורה, בדיוק כמו באפליקציית קיצורים. Claude יכול להפעיל רק אותם, ותמיד אחרי אישור שלך (פעולת Do with Claude).")
+            }
             }
         }
         .navigationTitle("הגדרות")

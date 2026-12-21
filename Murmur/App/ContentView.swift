@@ -7,13 +7,30 @@ struct ContentView: View {
     @State private var hasKey = Keychain.hasAPIKey
     @FocusState private var composerFocused: Bool
 
+    @AppStorage(AppSettings.Keys.engine) private var engine = AppSettings.Engine.claudeApp.rawValue
+    @AppStorage(AppSettings.Keys.bridgeShortcut) private var bridgeShortcut = "Murmur"
+    @Environment(\.openURL) private var openURL
+
     private var router = ComposerRouter.shared
     private var store = ConversationStore.shared
+
+    private var usesClaudeApp: Bool { engine != AppSettings.Engine.api.rawValue }
 
     var body: some View {
         NavigationStack {
             List {
-                if !hasKey {
+                if usesClaudeApp {
+                    Section {
+                        DisclosureGroup("חיבור לאפליקציית Claude (פעם אחת)") {
+                            SetupSteps(shortcutName: shortcutName)
+                            Button("פתח את אפליקציית קיצורים") {
+                                openURL(URL(string: "shortcuts://create-shortcut")!)
+                            }
+                        }
+                    } footer: {
+                        Text("Claude עונה דרך האפליקציה הרשמית, על המנוי שלך. Murmur מציג את התשובה ב-Dynamic Island.")
+                    }
+                } else if !hasKey {
                     Section {
                         NavigationLink("הגדר מפתח API כדי להתחיל") { SettingsView(onKeyChange: refreshKey) }
                             .foregroundStyle(.orange)
@@ -43,7 +60,9 @@ struct ContentView: View {
                     Section("שיחה") {
                         ForEach(store.turns.reversed()) { turn in
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(turn.question).font(.subheadline).foregroundStyle(.secondary)
+                                if !turn.question.isEmpty {
+                                    Text(turn.question).font(.subheadline).foregroundStyle(.secondary)
+                                }
                                 Text(turn.answer).textSelection(.enabled)
                             }
                             .padding(.vertical, 4)
@@ -69,13 +88,42 @@ struct ContentView: View {
         .onAppear { if router.focusRequest > 0 { composerFocused = true } }
     }
 
+    private var shortcutName: String {
+        let name = bridgeShortcut.trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? "Murmur" : name
+    }
+
     private func refreshKey() { hasKey = Keychain.hasAPIKey }
 
     private func send() {
-        let text = question
-        guard !isAsking, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        isAsking = true
+        guard !isAsking, let text = try? InputGuard.clean(question) else { return }
         errorText = nil
+        if usesClaudeApp {
+            sendThroughClaudeApp(text)
+        } else {
+            sendThroughAPI(text)
+        }
+    }
+
+    /// Hands the question to the bridge Shortcut, which asks the Claude app and
+    /// sends the answer back to the Dynamic Island.
+    private func sendThroughClaudeApp(_ text: String) {
+        var parts = URLComponents(string: "shortcuts://run-shortcut")!
+        parts.queryItems = [URLQueryItem(name: "name", value: shortcutName),
+                            URLQueryItem(name: "input", value: "text"),
+                            URLQueryItem(name: "text", value: text)]
+        guard let url = parts.url else { return }
+        openURL(url) { accepted in
+            if accepted {
+                question = ""
+            } else {
+                errorText = "לא הצלחתי לפתוח את הקיצור \"\(shortcutName)\". בדוק שהוא קיים בשם הזה."
+            }
+        }
+    }
+
+    private func sendThroughAPI(_ text: String) {
+        isAsking = true
         Task {
             do {
                 _ = try await AskEngine.shared.ask(text)
@@ -84,6 +132,31 @@ struct ContentView: View {
                 errorText = (error as? LocalizedError)?.errorDescription ?? "משהו השתבש."
             }
             isAsking = false
+        }
+    }
+}
+
+/// The Shortcut recipe, shown in the app so it can be followed step by step.
+private struct SetupSteps: View {
+    let shortcutName: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            step(1, "באפליקציית קיצורים צור קיצור חדש בשם \"\(shortcutName)\".")
+            step(2, "לחץ על ⓘ ← הפעל \"הצג בגיליון שיתוף\". למעלה בקיצור, ליד \"אם אין קלט\", בחר \"בקש\" ← טקסט.")
+            step(3, "הוסף פעולה: חפש Murmur ← \"Show Claude Thinking\". בשדה Question בחר \"קלט קיצור\".")
+            step(4, "הוסף פעולה: חפש Claude ← \"Ask Claude\". בשדה ההודעה בחר \"קלט קיצור\".")
+            step(5, "הוסף פעולה: חפש Murmur ← \"Show Claude Answer\". ב-Answer בחר את התשובה של Ask Claude, וב-Question בחר \"קלט קיצור\".")
+            step(6, "הגדרות ← כפתור הפעולה ← קיצור ← \"\(shortcutName)\". או: נגישות ← מגע ← הקשה בגב.")
+        }
+        .font(.callout)
+        .padding(.vertical, 4)
+    }
+
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("\(n).").bold().foregroundStyle(.orange)
+            Text(text)
         }
     }
 }

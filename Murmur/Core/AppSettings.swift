@@ -7,6 +7,31 @@ enum AppSettings {
         static let holdSeconds = "holdSeconds"
         static let contextMinutes = "contextMinutes"
         static let allowedShortcuts = "allowedShortcuts"
+        static let engine = "engine"
+        static let bridgeShortcut = "bridgeShortcut"
+    }
+
+    /// Who answers: the official Claude app (your claude.ai plan, through a Shortcut)
+    /// or the Claude API (your own API key, billed per use).
+    enum Engine: String, CaseIterable, Identifiable {
+        case claudeApp, api
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .claudeApp: return "אפליקציית Claude (המנוי שלך)"
+            case .api: return "מפתח API (תשלום לפי שימוש)"
+            }
+        }
+    }
+
+    static var engine: Engine {
+        Engine(rawValue: defaults.string(forKey: Keys.engine) ?? "") ?? .claudeApp
+    }
+
+    /// The Shortcut that passes text to the Claude app and back to Murmur.
+    static var bridgeShortcut: String {
+        let name = (defaults.string(forKey: Keys.bridgeShortcut) ?? "").trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? "Murmur" : name
     }
 
     private static var defaults: UserDefaults { .standard }
@@ -48,6 +73,16 @@ enum InputGuard {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.count <= maxLength else { throw ClaudeError.invalidInput }
         return text
+    }
+
+    /// Answers coming back from the Claude app: never rejected, only tidied and capped.
+    static func cleanAnswer(_ raw: String) -> String {
+        let filtered = raw.unicodeScalars.filter { scalar in
+            scalar == "\n" || scalar == "\t" || !CharacterSet.controlCharacters.contains(scalar)
+        }
+        let text = String(String.UnicodeScalarView(filtered))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(text.prefix(8000))
     }
 }
 
