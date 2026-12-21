@@ -1,3 +1,4 @@
+import Contacts
 import Foundation
 
 /// The only things Claude can make the phone do. iOS lets an app open links and run
@@ -65,20 +66,20 @@ struct PhoneAction {
             let body = input["body"] ?? ""
             switch kind {
             case "call":
-                let digits = Self.phoneDigits(target)
-                guard !digits.isEmpty, let url = URL(string: "tel:\(digits)") else { return nil }
+                guard let phone = Self.phoneNumber(for: target),
+                      let url = URL(string: "tel:\(phone.digits)") else { return nil }
                 self.url = url
-                self.confirmText = "להתקשר ל-\(digits)?"
+                self.confirmText = "להתקשר ל\(phone.label)?"
             case "message":
-                let digits = Self.phoneDigits(target)
-                guard !digits.isEmpty else { return nil }
+                guard let phone = Self.phoneNumber(for: target) else { return nil }
+                let digits = phone.digits
                 var parts = URLComponents()
                 parts.scheme = "sms"
                 parts.path = digits
                 if !body.isEmpty { parts.queryItems = [URLQueryItem(name: "body", value: body)] }
                 guard let url = parts.url else { return nil }
                 self.url = url
-                self.confirmText = "לפתוח הודעה ל-\(digits)?"  // Messages opens with the text; you press send.
+                self.confirmText = "לפתוח הודעה ל\(phone.label)?"  // Messages opens with the text; you press send.
             case "email":
                 guard target.contains("@"), !target.contains(where: { $0 == "?" || $0 == "&" || $0 == " " }) else { return nil }
                 var parts = URLComponents()
@@ -105,6 +106,42 @@ struct PhoneAction {
         default:
             return nil
         }
+    }
+
+    /// A command the Claude app returned as JSON: {"action", "target", "text"}.
+    init?(command: [String: String], allowedShortcuts: [String]) {
+        let target = command["target"] ?? ""
+        let text = command["text"] ?? ""
+        switch command["action"] {
+        case "shortcut":
+            self.init(toolName: "run_shortcut", input: ["shortcut": target, "text": text],
+                      allowedShortcuts: allowedShortcuts)
+        case "call", "message", "email", "maps", "web":
+            self.init(toolName: "open_link", input: ["kind": command["action"]!, "target": target, "body": text],
+                      allowedShortcuts: allowedShortcuts)
+        default:
+            return nil
+        }
+    }
+
+    /// A number as given, or the first number of the contact with that name
+    /// (only if you allowed Murmur to read contacts).
+    private static func phoneNumber(for target: String) -> (digits: String, label: String)? {
+        let digits = phoneDigits(target)
+        if digits.filter(\.isNumber).count >= 3 {
+            return (digits, "-\(digits)")
+        }
+        let status = CNContactStore.authorizationStatus(for: .contacts)
+        guard status == .authorized || status == .limited else { return nil }
+        let keys = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactPhoneNumbersKey] as [CNKeyDescriptor]
+        let matches = (try? CNContactStore().unifiedContacts(
+            matching: CNContact.predicateForContacts(matchingName: target), keysToFetch: keys)) ?? []
+        guard let contact = matches.first(where: { !$0.phoneNumbers.isEmpty }),
+              let number = contact.phoneNumbers.first?.value.stringValue else { return nil }
+        let found = phoneDigits(number)
+        guard !found.isEmpty else { return nil }
+        let name = [contact.givenName, contact.familyName].filter { !$0.isEmpty }.joined(separator: " ")
+        return (found, "\(name.isEmpty ? "" : name + " ")(\(found))")
     }
 
     private static func phoneDigits(_ s: String) -> String {

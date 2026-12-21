@@ -31,6 +31,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSSupportsLiveActivities: true
+        NSContactsUsageDescription: "כדי להתקשר או לשלוח הודעה לאיש קשר לפי שם, כשאתה מבקש מ-Claude."
         CFBundleURLTypes:
           - CFBundleURLName: murmur
             CFBundleURLSchemes: [murmur]

@@ -27,8 +27,14 @@ struct ContentView: View {
                                 openURL(URL(string: "shortcuts://create-shortcut")!)
                             }
                         }
+                        DisclosureGroup("שליטה בטלפון דרך Claude") {
+                            CommandSteps()
+                            Button("פתח את אפליקציית קיצורים") {
+                                openURL(URL(string: "shortcuts://create-shortcut")!)
+                            }
+                        }
                     } footer: {
-                        Text("Claude עונה דרך האפליקציה הרשמית, על המנוי שלך. Murmur מציג את התשובה ב-Dynamic Island.")
+                        Text("Claude עונה דרך האפליקציה הרשמית, על המנוי שלך. Murmur מציג את התשובה ב-Dynamic Island, ומבצע פעולות רק אחרי אישור שלך.")
                     }
                 } else if !hasKey {
                     Section {
@@ -148,6 +154,30 @@ private struct SetupSteps: View {
             step(4, "הוסף פעולה: חפש Claude ← \"Ask Claude\". בשדה ההודעה בחר \"קלט קיצור\".")
             step(5, "הוסף פעולה: חפש Murmur ← \"Show Claude Answer\". ב-Answer בחר את התשובה של Ask Claude, וב-Question בחר \"קלט קיצור\".")
             step(6, "הגדרות ← כפתור הפעולה ← קיצור ← \"\(shortcutName)\". או: נגישות ← מגע ← הקשה בגב.")
+        }
+        .font(.callout)
+        .padding(.vertical, 4)
+    }
+
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("\(n).").bold().foregroundStyle(.orange)
+            Text(text)
+        }
+    }
+}
+
+/// The phone-control Shortcut recipe.
+private struct CommandSteps: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            step(1, "צור קיצור חדש בשם \"Murmur Do\", עם \"הצג בגיליון שיתוף\" ו\"אם אין קלט: בקש טקסט\", כמו בקיצור הקודם.")
+            step(2, "הוסף: Murmur ← \"Get Claude Command Prompt\". ב-Request בחר \"קלט קיצור\".")
+            step(3, "הוסף: Murmur ← \"Show Claude Thinking\". ב-Question בחר \"קלט קיצור\".")
+            step(4, "הוסף: Claude ← \"Ask Claude\". בהודעה בחר את התוצאה של Get Claude Command Prompt.")
+            step(5, "הוסף: Murmur ← \"Run Claude Command\". ב-Claude's response בחר את התשובה של Ask Claude.")
+            step(6, "בהגדרות של Murmur: אשר גישה לאנשי קשר, ורשום את הקיצורים ש-Claude רשאי להפעיל.")
+            step(7, "שייך ל\"הקשה בגב\" (נגישות ← מגע) או אמור ל-Siri \"Murmur Do\".")
         }
         .font(.callout)
         .padding(.vertical, 4)

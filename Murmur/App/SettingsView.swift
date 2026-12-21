@@ -1,3 +1,4 @@
+import Contacts
 import SwiftUI
 
 struct SettingsView: View {
@@ -12,6 +13,7 @@ struct SettingsView: View {
 
     private var usesAPI: Bool { engine == AppSettings.Engine.api.rawValue }
 
+    @State private var contactsStatus = CNContactStore.authorizationStatus(for: .contacts)
     @State private var keyField = ""
     @State private var keyStatus = Keychain.hasAPIKey ? "שמור ב-Keychain" : "לא הוגדר"
 
@@ -86,7 +88,27 @@ struct SettingsView: View {
                 Text("Dynamic Island")
             }
 
-            if usesAPI {
+            Section {
+                switch contactsStatus {
+                case .authorized, .limited:
+                    Label("Murmur יכול למצוא מספרים לפי שם", systemImage: "checkmark.circle")
+                case .notDetermined:
+                    Button("אפשר גישה לאנשי קשר") {
+                        CNContactStore().requestAccess(for: .contacts) { _, _ in
+                            Task { @MainActor in contactsStatus = CNContactStore.authorizationStatus(for: .contacts) }
+                        }
+                    }
+                default:
+                    Button("הגישה חסומה. פתח הגדרות") {
+                        UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+                    }
+                }
+            } header: {
+                Text("אנשי קשר")
+            } footer: {
+                Text("כדי ש\"תתקשר לדנה\" יעבוד בלי מספר. Murmur קורא רק שמות ומספרי טלפון, רק כשאתה מבקש שיחה או הודעה, ולא שולח אותם לשום מקום.")
+            }
+
             Section {
                 TextEditor(text: $allowedShortcuts)
                     .frame(minHeight: 100)
@@ -94,8 +116,7 @@ struct SettingsView: View {
             } header: {
                 Text("קיצורים ש-Claude רשאי להפעיל")
             } footer: {
-                Text("שם קיצור אחד בכל שורה, בדיוק כמו באפליקציית קיצורים. Claude יכול להפעיל רק אותם, ותמיד אחרי אישור שלך (פעולת Do with Claude).")
-            }
+                Text("שם קיצור אחד בכל שורה, בדיוק כמו באפליקציית קיצורים. Claude יכול להפעיל רק אותם, ותמיד אחרי אישור שלך.")
             }
         }
         .navigationTitle("הגדרות")
