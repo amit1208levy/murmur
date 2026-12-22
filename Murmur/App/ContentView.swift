@@ -14,12 +14,41 @@ struct ContentView: View {
     private var router = ComposerRouter.shared
     private var store = ConversationStore.shared
 
-    private var usesClaudeApp: Bool { engine != AppSettings.Engine.api.rawValue }
+    @State private var macConnected = MacBridge.isConnected
+    @State private var connectMessage: String?
+
+    private var usesMac: Bool { engine == AppSettings.Engine.mac.rawValue }
+    private var usesClaudeApp: Bool { engine == AppSettings.Engine.claudeApp.rawValue }
 
     var body: some View {
         NavigationStack {
             List {
-                if usesClaudeApp {
+                if usesMac {
+                    if macConnected {
+                        Section {
+                            Button(action: talk) {
+                                Label(isAsking ? "מקשיב…" : "דבר עם Claude", systemImage: "mic.fill")
+                                    .font(.title3.bold())
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.orange)
+                            .disabled(isAsking)
+                        } footer: {
+                            Text("Claude רץ על ה-Mac שלך, על המנוי, וזוכר את כל השיחה. בכפתור הפעולה: הגדרות ← כפתור הפעולה ← קיצור ← Murmur ← Talk to Claude.")
+                        }
+                    } else {
+                        Section {
+                            MacSteps()
+                            Button("הדבק חיבור מה-Mac") { pasteConnection() }
+                                .font(.headline)
+                        } header: {
+                            Text("חיבור ל-Mac (פעם אחת)")
+                        } footer: {
+                            if let connectMessage { Text(connectMessage) }
+                        }
+                    }
+                } else if usesClaudeApp {
                     Section {
                         DisclosureGroup("חיבור לאפליקציית Claude (פעם אחת)") {
                             SetupSteps(shortcutName: shortcutName)
@@ -93,6 +122,15 @@ struct ContentView: View {
             send()
         }
         .onAppear { if router.focusRequest > 0 { composerFocused = true } }
+        .onChange(of: router.connectResult) {
+            guard let ok = router.connectResult else { return }
+            router.connectResult = nil
+            connected(ok)
+        }
+        .task {
+            await MacEngine.collectPending()
+            macConnected = MacBridge.isConnected
+        }
     }
 
     private var shortcutName: String {
@@ -100,12 +138,56 @@ struct ContentView: View {
         return name.isEmpty ? "Murmur" : name
     }
 
-    private func refreshKey() { hasKey = Keychain.hasAPIKey }
+    private func refreshKey() {
+        hasKey = Keychain.hasAPIKey
+        macConnected = MacBridge.isConnected
+    }
+
+    /// The link install.sh copies on the Mac reaches the phone through Universal Clipboard.
+    private func pasteConnection() {
+        connected(MacBridge.connect(link: UIPasteboard.general.string ?? ""))
+    }
+
+    private func connected(_ ok: Bool) {
+        macConnected = MacBridge.isConnected
+        if ok { engine = AppSettings.Engine.mac.rawValue }
+        connectMessage = ok ? nil : "לא נמצא חיבור בהעתקה. הרץ שוב את ההתקנה ב-Mac, והדבק תוך דקה."
+    }
+
+    private func talk() {
+        guard !isAsking else { return }
+        errorText = nil
+        isAsking = true
+        Task {
+            if !VoiceListener.isAllowed { _ = await VoiceListener.requestPermission() }
+            do {
+                _ = try await MacEngine.listenAndAsk()
+            } catch {
+                errorText = (error as? LocalizedError)?.errorDescription ?? "משהו השתבש."
+            }
+            isAsking = false
+        }
+    }
+
+    private func sendThroughMac(_ text: String) {
+        isAsking = true
+        Task {
+            do {
+                _ = try await MacEngine.ask(text)
+                question = ""
+            } catch {
+                errorText = (error as? LocalizedError)?.errorDescription ?? "משהו השתבש."
+            }
+            isAsking = false
+        }
+    }
 
     private func send() {
         guard !isAsking, let text = try? InputGuard.clean(question) else { return }
         errorText = nil
-        if usesClaudeApp {
+        if usesMac {
+            sendThroughMac(text)
+        } else if usesClaudeApp {
             sendThroughClaudeApp(text)
         } else {
             sendThroughAPI(text)
@@ -179,6 +261,27 @@ private struct CommandSteps: View {
             step(5, "הוסף: Murmur ← \"Run Claude Command\". ב-Claude's response בחר את התשובה של Ask Claude.")
             step(6, "בהגדרות של Murmur: אשר גישה לאנשי קשר, ורשום את הקיצורים ש-Claude רשאי להפעיל.")
             step(7, "שייך ל\"הקשה בגב\" (נגישות ← מגע) או אמור ל-Siri \"Murmur Do\".")
+        }
+        .font(.callout)
+        .padding(.vertical, 4)
+    }
+
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("\(n).").bold().foregroundStyle(.orange)
+            Text(text)
+        }
+    }
+}
+
+/// Setting up the Mac, once.
+private struct MacSteps: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            step(1, "ב-Mac: התקן את Claude Code והתחבר לחשבון Claude שלך.")
+            step(2, "ב-Mac ובאייפון: התקן Tailscale והתחבר באותו חשבון.")
+            step(3, "ב-Mac: פתח Terminal והרץ את פקודת ההתקנה של Murmur.")
+            step(4, "באייפון: לחץ למטה \"הדבק חיבור מה-Mac\".")
         }
         .font(.callout)
         .padding(.vertical, 4)

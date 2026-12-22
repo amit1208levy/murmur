@@ -5,7 +5,7 @@ import Foundation
 /// Shared by the app (which starts the activity) and the widget extension (which draws it).
 struct MurmurActivityAttributes: ActivityAttributes {
     enum Phase: String, Codable, Hashable {
-        case thinking, answered, failed
+        case listening, thinking, answered, failed
     }
 
     struct ContentState: Codable, Hashable {

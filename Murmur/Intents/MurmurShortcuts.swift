@@ -5,6 +5,18 @@ import AppIntents
 struct MurmurShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
+            intent: TalkToMacIntent(),
+            phrases: ["Talk to \(.applicationName)",
+                      "דבר עם \(.applicationName)"],
+            shortTitle: "Talk to Claude",
+            systemImageName: "mic.fill")
+        AppShortcut(
+            intent: AskMacIntent(),
+            phrases: ["Ask \(.applicationName) on Mac",
+                      "שאל את \(.applicationName) במק"],
+            shortTitle: "Ask on Mac",
+            systemImageName: "desktopcomputer")
+        AppShortcut(
             intent: AskClaudeIntent(),
             phrases: ["Ask \(.applicationName)",
                       "שאל את \(.applicationName)"],

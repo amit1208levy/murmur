@@ -14,6 +14,33 @@ Claude חושב ב-Dynamic Island, התשובה קופצת לכמה שניות �
 | `murmur://ask?text=…` | כל אפליקציה שיודעת לפתוח קישור יכולה לשלוח טקסט ל-Claude |
 | הגדרות | מפתח API (ב-Keychain בלבד), בחירת מודל, כמה שניות התשובה נשארת, המשך שיחה, רשימת קיצורים מותרים |
 
+## Claude על ה-Mac שלך (מומלץ)
+
+לוחצים על כפתור הפעולה ומדברים. Murmur מקשיב (ב-Dynamic Island), שולח ל-Claude Code
+שרץ על ה-Mac שלך עם המנוי, והתשובה קופצת ב-Dynamic Island. **שיחה אחת רציפה**, ו-Claude
+יכול לעשות הכול ב-Mac: יומן, קבצים, אינטרנט, החיבורים של החשבון.
+
+**הגדרה, פעם אחת:**
+
+1. ב-Mac, התקן את Claude Code והתחבר (מקלידים `claude` ואז `/login`):
+   ```bash
+   curl -fsSL https://claude.ai/install.sh | bash
+   ```
+2. התקן [Tailscale](https://tailscale.com/download) ב-Mac ובאייפון, באותו חשבון.
+3. ב-Mac, ב-Terminal:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/amit1208levy/murmur/main/mac/install.sh | bash
+   ```
+4. באייפון: Murmur ← ⚙︎ ← "ה-Mac שלי" ← **הדבק חיבור מה-Mac**, ואשר מיקרופון.
+5. הגדרות ← כפתור הפעולה ← קיצור ← Murmur ← **Talk to Claude**.
+
+**אבטחה:** השרת ב-Mac מאזין רק ל-127.0.0.1, ו-Tailscale חושף אותו ב-HTTPS רק למכשירים שלך.
+כל בקשה צריכה סיסמה סודית (קובץ שרק אתה קורא ב-Mac, Keychain בטלפון), ורק מטלפון פתוח.
+Claude מקבל גישה מלאה, חוץ מרשימה קצרה של פקודות הרסניות (`sudo`, `rm -r`, `diskutil`,
+`security`…). זו הגנה מטעויות, לא ממי שמחזיק את הסיסמה. מה Claude עשה נרשם ב-
+`~/Library/Application Support/MurmurBridge/actions.log`, בלי תוכן השיחה.
+הסרה: `bash install.sh --uninstall`.
+
 ## התקנה דרך TestFlight (בלי Mac)
 
 כל דחיפה ל-`main` נבנית, נחתמת ועולה ל-TestFlight אוטומטית. הגדרה חד-פעמית:

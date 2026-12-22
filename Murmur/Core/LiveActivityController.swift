@@ -7,10 +7,10 @@ import UIKit
 enum LiveActivityController {
     typealias State = MurmurActivityAttributes.ContentState
 
-    static func start(question: String) -> Activity<MurmurActivityAttributes>? {
+    static func start(question: String, listening: Bool = false) -> Activity<MurmurActivityAttributes>? {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return nil }
         let content = ActivityContent(
-            state: State(phase: .thinking, text: "חושב…"),
+            state: listening ? State(phase: .listening, text: "מקשיב…") : State(phase: .thinking, text: "חושב…"),
             // If the app is ever killed mid-answer, the activity marks itself stale.
             staleDate: Date().addingTimeInterval(90))
         return try? Activity.request(
@@ -42,6 +42,14 @@ enum LiveActivityController {
             await activity.end(nil, dismissalPolicy: .immediate)
             hold.end()
         }
+    }
+
+    /// Moves a bubble on show to "thinking", with what you said.
+    static func thinking(_ activity: Activity<MurmurActivityAttributes>?, heard: String) async {
+        guard let activity else { return }
+        await activity.update(ActivityContent(
+            state: State(phase: .thinking, text: String(heard.prefix(140))),
+            staleDate: Date().addingTimeInterval(120)))
     }
 
     /// The bubble already on show, for example one a Shortcut started with "Show Claude Thinking".

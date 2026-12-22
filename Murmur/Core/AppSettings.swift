@@ -18,14 +18,19 @@ enum AppSettings {
     /// Who answers: the official Claude app (your claude.ai plan, through a Shortcut)
     /// or the Claude API (your own API key, billed per use).
     enum Engine: String, CaseIterable, Identifiable {
-        case claudeApp, api
+        case mac, claudeApp, api
         var id: String { rawValue }
         var label: String {
             switch self {
+            case .mac: return "ה-Mac שלי (Claude Code, על המנוי)"
             case .claudeApp: return "אפליקציית Claude (המנוי שלך)"
             case .api: return "מפתח API (תשלום לפי שימוש)"
             }
         }
+    }
+
+    static func useMac() {
+        defaults.set(Engine.mac.rawValue, forKey: Keys.engine)
     }
 
     static var engine: Engine {

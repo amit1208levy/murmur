@@ -14,6 +14,11 @@ struct SettingsView: View {
     @AppStorage(AppSettings.Keys.continuousChat) private var continuousChat = true
 
     private var usesAPI: Bool { engine == AppSettings.Engine.api.rawValue }
+    private var usesMac: Bool { engine == AppSettings.Engine.mac.rawValue }
+
+    @State private var macConnected = MacBridge.isConnected
+    @State private var macStatus: String?
+    @State private var voiceAllowed = VoiceListener.isAllowed
 
     @State private var contactsStatus = CNContactStore.authorizationStatus(for: .contacts)
     @State private var keyField = ""
@@ -30,9 +35,54 @@ struct SettingsView: View {
             } header: {
                 Text("איך מדברים עם Claude")
             } footer: {
-                Text(usesAPI
+                Text(usesMac
+                     ? "Murmur שולח ל-Claude Code שרץ על ה-Mac שלך, מחובר למנוי. שיחה אחת רציפה, וגישה מלאה ל-Mac."
+                     : usesAPI
                      ? "Murmur פונה ישירות ל-Claude API עם המפתח שלך. משלמים לפי שימוש ב-platform.claude.com."
                      : "Murmur מעביר את השאלה לאפליקציה הרשמית של Claude דרך קיצור, והתשובה נספרת במנוי שלך. בלי מפתח API.")
+            }
+
+            if usesMac {
+                Section {
+                    if macConnected {
+                        Label(MacBridge.baseURL?.host ?? "מחובר", systemImage: "checkmark.circle")
+                        Button("בדוק חיבור") { Task { await checkMac() } }
+                        Button("שיחה חדשה ב-Mac") {
+                            Task {
+                                do {
+                                    try await MacBridge.newConversation()
+                                    ConversationStore.shared.startNewConversation()
+                                    macStatus = "שיחה חדשה התחילה."
+                                } catch {
+                                    macStatus = (error as? LocalizedError)?.errorDescription
+                                }
+                            }
+                        }
+                        Button("נתק", role: .destructive) {
+                            MacBridge.disconnect()
+                            macConnected = false
+                            onKeyChange()
+                        }
+                    } else {
+                        Button("הדבק חיבור מה-Mac") {
+                            let ok = MacBridge.connect(link: UIPasteboard.general.string ?? "")
+                            macConnected = MacBridge.isConnected
+                            macStatus = ok ? "מחובר." : "לא נמצא חיבור בהעתקה. הרץ שוב את ההתקנה ב-Mac, והדבק תוך דקה."
+                            onKeyChange()
+                        }
+                    }
+                    if voiceAllowed {
+                        Label("מיקרופון וזיהוי דיבור מאושרים", systemImage: "mic")
+                    } else {
+                        Button("אשר מיקרופון וזיהוי דיבור") {
+                            Task { voiceAllowed = await VoiceListener.requestPermission() }
+                        }
+                    }
+                } header: {
+                    Text("ה-Mac שלי")
+                } footer: {
+                    Text(macStatus ?? "החיבור עובר רק ברשת הפרטית של Tailscale, עם סיסמה שנשמרת מוצפנת בטלפון. רק כשהטלפון פתוח.")
+                }
             }
 
             if !usesAPI {
@@ -139,5 +189,15 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("הגדרות")
+        .onChange(of: engine) { macConnected = MacBridge.isConnected }
+    }
+
+    private func checkMac() async {
+        do {
+            try await MacBridge.health()
+            macStatus = "ה-Mac עונה ✓"
+        } catch {
+            macStatus = (error as? LocalizedError)?.errorDescription
+        }
     }
 }

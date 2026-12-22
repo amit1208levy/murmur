@@ -42,6 +42,8 @@ struct MurmurLiveActivity: Widget {
                 PhaseIcon(phase: context.state.phase)
             } compactTrailing: {
                 switch context.state.phase {
+                case .listening: Image(systemName: "waveform").foregroundStyle(.orange)
+                        .symbolEffect(.variableColor.iterative, options: .repeating)
                 case .thinking: Text("…").foregroundStyle(.orange)
                 case .answered: Image(systemName: "checkmark").foregroundStyle(.orange)
                 case .failed: Image(systemName: "exclamationmark").foregroundStyle(.red)
@@ -60,6 +62,9 @@ private struct PhaseIcon: View {
 
     var body: some View {
         switch phase {
+        case .listening:
+            Image(systemName: "mic.fill").foregroundStyle(.orange)
+                .symbolEffect(.pulse, options: .repeating)
         case .thinking:
             Image(systemName: "sparkle").foregroundStyle(.orange)
                 .symbolEffect(.pulse, options: .repeating)

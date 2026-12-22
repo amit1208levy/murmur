@@ -32,6 +32,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSSupportsLiveActivities: true
         NSContactsUsageDescription: "כדי להתקשר או לשלוח הודעה לאיש קשר לפי שם, כשאתה מבקש מ-Claude."
+        NSMicrophoneUsageDescription: "כדי לשמוע מה אתה אומר ל-Claude, רק כשאתה לוחץ לדבר."
+        NSSpeechRecognitionUsageDescription: "כדי להפוך את מה שאמרת לטקסט, ששולחים ל-Claude."
+        UIBackgroundModes: [audio]
         CFBundleURLTypes:
           - CFBundleURLName: murmur
             CFBundleURLSchemes: [murmur]

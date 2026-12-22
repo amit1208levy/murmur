@@ -102,6 +102,9 @@ struct NewConversationIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         ConversationStore.shared.startNewConversation()
+        if AppSettings.engine == .mac, MacBridge.isConnected {
+            try? await MacBridge.newConversation()
+        }
         return .result(dialog: "שיחה חדשה התחילה.")
     }
 }
