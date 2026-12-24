@@ -12,9 +12,9 @@ struct MurmurShortcuts: AppShortcutsProvider {
             systemImageName: "mic.fill")
         AppShortcut(
             intent: AskMacIntent(),
-            phrases: ["Ask \(.applicationName) on Mac",
-                      "שאל את \(.applicationName) במק"],
-            shortTitle: "Ask on Mac",
+            phrases: ["Ask \(.applicationName) on my computer",
+                      "שאל את \(.applicationName) במחשב"],
+            shortTitle: "Ask on Computer",
             systemImageName: "desktopcomputer")
         AppShortcut(
             intent: AskClaudeIntent(),
