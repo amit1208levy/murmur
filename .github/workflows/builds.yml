@@ -59,5 +59,18 @@ jobs:
               d = beta.get(rel, {})
               print(f"build {a['version']}: {a['processingState']}  uploaded {a['uploadedDate']}  "
                     f"internal: {d.get('internalBuildState')}  expired: {a['expired']}")
+          # Uploads, including ones Apple rejected while processing, with the reasons.
+          for path in (f"/v1/apps/{app}/buildUploads?limit=8", f"/v1/buildUploads?filter[app]={app}&limit=8"):
+              try:
+                  ups = get(path, kid)
+              except urllib.error.HTTPError as e:
+                  print(f"{path.split('?')[0]}: {e.code}")
+                  continue
+              for u in ups.get("data", []):
+                  a = u.get("attributes", {})
+                  print("upload", a.get("cfBundleVersion"), a.get("state"), a.get("uploadedDate") or a.get("createdDate"))
+                  details = a.get("stateDetails") or a.get("state", {})
+                  print("   ", json.dumps(details, ensure_ascii=False)[:1500])
+              break
           PY
           rm -f "$KEY"
