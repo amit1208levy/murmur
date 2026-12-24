@@ -1,0 +1,63 @@
+name: Check builds
+
+# Shows what App Store Connect says about the latest uploads (processing,
+# invalid, ready), without uploading anything. Run it from the Actions tab.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ASC_ISSUER_ID_VALUE: 32eb38ce-86ad-4d41-b3b1-778d29638df1
+
+jobs:
+  builds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          KNOWN_KEY_IDS: 2S5QAL7GH8 55NMQR24PW T4U98VS947
+        run: |
+          umask 077
+          KEY="$RUNNER_TEMP/key.p8"
+          BODY="$(printf '%s' "$ASC_PRIVATE_KEY" | grep -v -- '-----' | tr -d ' \r\n\t')"
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$BODY" | fold -w 64; echo; echo "-----END PRIVATE KEY-----"; } > "$KEY"
+          pip install --quiet "pyjwt[crypto]"
+          KEY_PATH="$KEY" python3 - <<'PY'
+          import json, os, time, urllib.request, urllib.error, jwt
+          pem = open(os.environ["KEY_PATH"]).read()
+          issuer = os.environ["ASC_ISSUER_ID_VALUE"]
+          def get(path, kid):
+              token = jwt.encode({"iss": issuer, "iat": int(time.time()), "exp": int(time.time()) + 600,
+                                  "aud": "appstoreconnect-v1"}, pem, algorithm="ES256", headers={"kid": kid})
+              req = urllib.request.Request("https://api.appstoreconnect.apple.com" + path,
+                                           headers={"Authorization": f"Bearer {token}"})
+              with urllib.request.urlopen(req) as r:
+                  return json.load(r)
+          for kid in dict.fromkeys([os.environ.get("ASC_KEY_ID", "").strip()] + os.environ["KNOWN_KEY_IDS"].split()):
+              if not kid:
+                  continue
+              try:
+                  apps = get("/v1/apps?filter[bundleId]=io.github.amit1208levy.murmur", kid)["data"]
+                  break
+              except urllib.error.HTTPError:
+                  continue
+          else:
+              raise SystemExit("::error::No API key was accepted.")
+          app = apps[0]["id"]
+          builds = get(f"/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=6"
+                       "&include=buildBetaDetail&fields[builds]=version,processingState,uploadedDate,expired,buildBetaDetail", kid)
+          beta = {b["id"]: b["attributes"] for b in builds.get("included", []) if b["type"] == "buildBetaDetails"}
+          for b in builds["data"]:
+              a = b["attributes"]
+              rel = (b.get("relationships", {}).get("buildBetaDetail", {}).get("data") or {}).get("id")
+              d = beta.get(rel, {})
+              print(f"build {a['version']}: {a['processingState']}  uploaded {a['uploadedDate']}  "
+                    f"internal: {d.get('internalBuildState')}  expired: {a['expired']}")
+          PY
+          rm -f "$KEY"
